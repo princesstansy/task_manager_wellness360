@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager - Todoist-like Task Management</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/ui-lightness/jquery-ui.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <div class="profile-bar">
+            <div class="profile-bar-content">
+                <div class="header-left-section">
+                    <h1 class="app-title">
+                        <span class="icon">✓</span>
+                        Task Manager
+                    </h1>
+                    <div class="today-date" id="today-date"></div>
+                </div>
+                <div class="sidebar-profile">
+                    <button class="profile-button ui-button ui-widget ui-corner-all" id="profile-button">
+                        <span class="profile-icon">👤</span>
+                        <span class="profile-name" th:text="${username}">admin</span>
+                        <span class="profile-arrow">▼</span>
+                    </button>
+                    <div class="profile-dropdown ui-widget-content ui-corner-all" id="profile-dropdown">
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit" class="profile-logout-btn ui-button ui-widget ui-corner-all">
+                                <span class="logout-icon">🚪</span>
+                                Logout
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <aside class="sidebar">
+                <nav class="sidebar-nav">
+                    <a href="/" class="nav-item ui-button ui-widget ui-corner-all" th:classappend="${currentFilter == null || currentFilter == '' ? 'active' : ''}" data-filter="all">
+                        <span class="nav-icon">📋</span>
+                        <span>All Tasks</span>
+                        <span class="task-count" id="count-all"></span>
+                    </a>
+                    <a href="/filter?filter=due-today" class="nav-item ui-button ui-widget ui-corner-all" th:classappend="${currentFilter == 'due-today' ? 'active' : ''}" data-filter="due-today">
+                        <span class="nav-icon">📅</span>
+                        <span>Due Today</span>
+                        <span class="task-count" id="count-due-today"></span>
+                    </a>
+                    <a href="/filter?status=COMPLETED" class="nav-item ui-button ui-widget ui-corner-all" th:classappend="${currentFilter == 'COMPLETED' ? 'active' : ''}" data-filter="COMPLETED">
+                        <span class="nav-icon">✅</span>
+                        <span>Completed</span>
+                        <span class="task-count" id="count-completed"></span>
+                    </a>
+                </nav>
+            </aside>
+
+            <main class="content-area">
+                <div class="content-header">
+                    <h2 id="page-title" th:text="${currentFilter == 'due-today' ? 'Due Today' : (currentFilter == 'COMPLETED' ? 'Completed Tasks' : 'All Tasks')}">All Tasks</h2>
+                    <button class="btn btn-primary ui-button ui-widget ui-corner-all ui-button-text-icon-primary" id="add-task-btn">
+                        <span class="ui-button-icon-primary ui-icon ui-icon-plus"></span>
+                        <span class="ui-button-text">Add Task</span>
+                    </button>
+                </div>
+
+                <div id="message-container"></div>
+
+                <div class="task-list-container">
+                    <div class="task-list" id="task-list">
+                        <!-- Tasks will be loaded here via JavaScript -->
+                        <div th:each="task : ${tasks}" class="task-item" th:attr="data-id=${task.id}">
+                            <div class="task-checkbox">
+                                <input type="checkbox" 
+                                       th:checked="${task.status == T(com.taskmanager.model.Task.TaskStatus).COMPLETED}"
+                                       th:data-id="${task.id}"
+                                       class="task-complete-checkbox">
+                            </div>
+                            <div class="task-content">
+                                <div class="task-header">
+                                    <h3 class="task-title" th:text="${task.title}">Task Title</h3>
+                                    <div class="task-actions">
+                                        <button class="btn-icon edit-task" th:attr="data-id=${task.id}" title="Edit">✏️</button>
+                                        <button class="btn-icon delete-task" th:attr="data-id=${task.id}" title="Delete">🗑️</button>
+                                    </div>
+                                </div>
+                                <p class="task-description" th:text="${task.description ?: 'No description'}">Task description</p>
+                                <div class="task-footer">
+                                    <span class="task-status" th:classappend="'status-' + ${task.status.toString().toLowerCase()}" 
+                                          th:text="${task.status.toString()}">PENDING</span>
+                                    <span class="task-due-date" th:if="${task.dueDate}" 
+                                          th:text="${#temporals.format(task.dueDate, 'MMM dd, yyyy')}">Due date</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div th:if="${#lists.isEmpty(tasks)}" class="empty-state">
+                            <p>No tasks yet. Click "Add Task" to create your first task!</p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Task Modal -->
+    <div id="task-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Add New Task</h3>
+                <span class="close-modal">&times;</span>
+            </div>
+            <form id="task-form">
+                <input type="hidden" id="task-id">
+                <div class="form-group">
+                    <label for="task-title">Title <span class="required">*</span></label>
+                    <input type="text" id="task-title" class="ui-widget ui-widget-content ui-corner-all" required>
+                </div>
+                <div class="form-group">
+                    <label for="task-description">Description</label>
+                    <textarea id="task-description" rows="3" class="ui-widget ui-widget-content ui-corner-all"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="task-due-date">Due Date <span class="required">*</span></label>
+                    <input type="date" id="task-due-date" class="ui-widget ui-widget-content ui-corner-all" required>
+                </div>
+                <div class="form-group">
+                    <label for="task-status">Status</label>
+                    <select id="task-status" class="ui-widget ui-widget-content ui-corner-all">
+                        <option value="PENDING">Pending</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="COMPLETED">Completed</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary ui-button ui-widget ui-corner-all" id="cancel-task">Cancel</button>
+                    <button type="submit" class="btn btn-primary ui-button ui-widget ui-corner-all">Save Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>
+
+
