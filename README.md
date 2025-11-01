@@ -542,33 +542,4 @@ mvn clean package -DskipTests
 mvn clean install
 ```
 
-### Development Tips
-
-1. **Hot Reload**: For faster development, use Spring Boot DevTools (can be added to pom.xml)
-2. **Debug Mode**: Run with `mvn spring-boot:run` and attach debugger on port 5005
-3. **Logging**: Modify log levels in `application.properties`:
-   ```properties
-   logging.level.com.taskmanager=DEBUG
-   ```
-
-## Support
-
-For issues or questions:
-1. Check the Troubleshooting section above
-2. Review code comments in the source files
-3. Refer to Spring Boot documentation: https://spring.io/projects/spring-boot
-4. Check Spring Security documentation: https://spring.io/projects/spring-security
-
-## License
-
-This project is created for educational purposes.
-
-## Author
-
-Task Manager Application - Built with Spring Boot
-
----
-
-**Last Updated**: November 2024
-
 
